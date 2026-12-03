@@ -8,11 +8,20 @@ cd "$(dirname "$0")"
 
 export TOKENIZERS_PARALLELISM=${TOKENIZERS_PARALLELISM:-false}
 export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
-# export HF_HOME=${HF_HOME:-/mnt/dhwfile/raise/user/caojie/huggingface}
 export HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
 export TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
 
 METHOD=${METHOD:-alpha}
+USE_DORA=${USE_DORA:-false}
+case "${USE_DORA,,}" in
+  true|1|yes|y|t) USE_DORA=true ;;
+  false|0|no|n|f) USE_DORA=false ;;
+  *) echo "Invalid USE_DORA=${USE_DORA}: expected a boolean" >&2; exit 2 ;;
+esac
+if [[ "${USE_DORA}" == true && "${METHOD}" != lora ]]; then
+  echo "USE_DORA=true requires METHOD=lora" >&2
+  exit 2
+fi
 BASE_MODEL_PATH=${BASE_MODEL_PATH:-meta-llama/Llama-3.1-8B}
 # Derive the default model label from a Hub ID or local model directory.
 MODEL_TAG=${BASE_MODEL_PATH%/}
@@ -43,13 +52,16 @@ MODULE_OPTIMIZER_STATE_STRATEGY=${MODULE_OPTIMIZER_STATE_STRATEGY:-reset_offload
 
 if [[ "${METHOD}" == "lora" ]]; then
   NUM_TRAIN_EPOCHS=${NUM_TRAIN_EPOCHS:-2}
-  SAVE_MERGED_MODEL=${SAVE_MERGED_MODEL:-false}
+  SAVE_MERGED_MODEL=${SAVE_MERGED_MODEL:-${USE_DORA}}
 else
   NUM_TRAIN_EPOCHS=${NUM_TRAIN_EPOCHS:-1}
   SAVE_MERGED_MODEL=${SAVE_MERGED_MODEL:-true}
 fi
 
 METHOD_DESC="${METHOD}"
+if [[ "${USE_DORA}" == true ]]; then
+  METHOD_DESC=dora
+fi
 if [[ "${METHOD}" == "alpha" ]]; then
   if [[ "${ALPHA_SCORE}" == "lora_grad_norm" ]]; then
     METHOD_DESC="${METHOD_DESC}-gradnorm"
@@ -64,6 +76,9 @@ if [[ "${METHOD}" == "alpha" ]]; then
   fi
   if [[ "${ALPHA_CANDIDATE_RATIO}" != "0" ]]; then
     METHOD_DESC="${METHOD_DESC}-candidate${ALPHA_CANDIDATE_RATIO}"
+  fi
+  if [[ "${ALPHA_UNIFORM_MIX}" != "0.1" ]]; then
+    METHOD_DESC="${METHOD_DESC}-uni${ALPHA_UNIFORM_MIX}"
   fi
 fi
 if [[ "${MODULE_OPTIMIZER_STATE_STRATEGY}" != "reset_offload" ]]; then
@@ -97,6 +112,7 @@ python train.py \
   --model_path="${BASE_MODEL_PATH}" \
   --data_path="${DATASET_PATH}" \
   --method="${METHOD}" \
+  --use_dora="${USE_DORA}" \
   --lora_rank="${RANK}" \
   --lora_dropout="${LORA_DROPOUT}" \
   --target_modules \

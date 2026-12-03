@@ -42,7 +42,7 @@ log_num=1
 model_name=google/gemma-4-12B
 port=28${log_num}35
 CUDA_VISIBLE_DEVICES=0 python -m sglang.launch_server --model-path $model_name --port $port --mem-fraction-static 0.8  --skip-server-warmup --dp 1 --tp 1  > sglang${log_num}.log 2>&1 &
-
+# 占位
 log_num=0
 model_name=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-lora-qkvogateupdown-rank32-medreason-epoch2-seed2-loraoptbf16-loralr1e-4/merged
 port=28${log_num}35
@@ -69,43 +69,48 @@ MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3
 
 MODEL_DIR=/data/user/cj/data2/experiments/misa/outputs/medreason/gemma-3-4b-pt/misa-gemma-3-4b-pt-medreason-qkvogateupdown-ratio0.05544-interval50-eta1.0-samplelast2-epoch2-seed2-lr1e-5/merged PORT=28235 bash eval_med_shell/eval_medreason.sh
 
-
-CUDA_VISIBLE_DEVICES=6 \
-  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-lora-qkvogateupdown-rank32-medreason-epoch2-seed2-loraoptbf16-loralr1e-4/merged \
+# 0 
+CUDA_VISIBLE_DEVICES=0 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed0-loraoptbf16-loralr1e-4-loraoptkeep-moduleoptfp32-persistent_offload-modulelr1e-5/merged \
   TEST_BATCH_SIZE=1000 \
   bash eval_med_shell/eval_medreason_offline.sh
 
 CUDA_VISIBLE_DEVICES=0 \
-  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-4-12b/gemma-4-12b-lora-qkvogateupdown-rank64-medreason-epoch2-seed0-loraoptbf16-loralr1e-4/merged \
-  TEST_BATCH_SIZE=400 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed1-loraoptbf16-loralr1e-4-loraoptkeep-moduleoptfp32-persistent_offload-modulelr1e-5/merged \
+  TEST_BATCH_SIZE=1000 \
   bash eval_med_shell/eval_medreason_offline.sh
 
-CUDA_VISIBLE_DEVICES=1 \
-  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-4-12b/gemma-4-12b-seq-alpha-lora_effective_update_pressure-candidate0.06579-ratio0.02193-block50-qkvogateupdown-rank64-medreason-epoch1-seed0-loraoptbf16-loralr1e-4-moduleoptfp32-reset_offload-modulelr1e-5/merged \
-  TEST_BATCH_SIZE=400 \
+CUDA_VISIBLE_DEVICES=0 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed2-loraoptbf16-loralr1e-4-loraoptkeep-moduleoptfp32-persistent_offload-modulelr1e-5/merged \
+  TEST_BATCH_SIZE=1000 \
   bash eval_med_shell/eval_medreason_offline.sh
 
 CUDA_VISIBLE_DEVICES=2 \
-  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-4-12b/gemma-4-12b-seq-alpha-lora_grad_norm-candidate0.0-ratio0.02193-block50-qkvogateupdown-rank64-medreason-epoch1-seed0-loraoptbf16-loralr1e-4-moduleoptfp32-reset_offload-modulelr1e-5/merged \
-  TEST_BATCH_SIZE=400 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed0-loraoptbf16-loralr1e-4-loraoptreset_all-moduleoptfp32-reset_offload-modulelr1e-5/merged \
+  TEST_BATCH_SIZE=1000 \
   bash eval_med_shell/eval_medreason_offline.sh
 
-CUDA_VISIBLE_DEVICES=3 \
-  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-4-12b/gemma-4-12b-seq-dynamic_random-ratio0.02193-block50-qkvogateupdown-rank64-medreason-epoch1-seed0-loraoptbf16-loralr1e-4-moduleoptfp32-reset_offload-modulelr1e-5/merged \
-  TEST_BATCH_SIZE=400 \
+CUDA_VISIBLE_DEVICES=2 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed1-loraoptbf16-loralr1e-4-loraoptreset_all-moduleoptfp32-reset_offload-modulelr1e-5/merged \
+  TEST_BATCH_SIZE=1000 \
   bash eval_med_shell/eval_medreason_offline.sh
 
-CUDA_VISIBLE_DEVICES=4 \
-  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-4-12b/gemma-4-12b-seq-static_random-ratio0.02193-block50-qkvogateupdown-rank64-medreason-epoch1-seed0-loraoptbf16-loralr1e-4-moduleoptfp32-reset_offload-modulelr1e-5/merged \
-  TEST_BATCH_SIZE=400 \
+CUDA_VISIBLE_DEVICES=2 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed2-loraoptbf16-loralr1e-4-loraoptreset_all-moduleoptfp32-reset_offload-modulelr1e-5/merged \
+  TEST_BATCH_SIZE=1000 \
   bash eval_med_shell/eval_medreason_offline.sh
 
 CUDA_VISIBLE_DEVICES=5 \
-  MODEL_DIR=/data/user/cj/data2/experiments/misa/outputs/medreason/gemma-4-12b/misa-gemma-4-12b-medreason-qkvogateupdown-ratio0.02193-interval50-eta1.0-samplelast2-epoch2-seed0-lr1e-5/merged \
-  TEST_BATCH_SIZE=400 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed0-loraoptbf16-loralr1e-4-loraoptreset_selected-moduleoptfp32-reset_offload-modulelr1e-5/merged \
+  TEST_BATCH_SIZE=1000 \
   bash eval_med_shell/eval_medreason_offline.sh
 
-CUDA_VISIBLE_DEVICES=2 \
-  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-4-12b/gemma-4-12b-seq-alpha-lora_grad_norm-candidate0.0-ratio0.02193-block50-qkvogateupdown-rank64-medreason-epoch1-seed0-loraoptbf16-loralr1e-4-moduleoptfp32-reset_offload-modulelr1e-5/merged \
-  TEST_BATCH_SIZE=400 \
+CUDA_VISIBLE_DEVICES=5 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed1-loraoptbf16-loralr1e-4-loraoptreset_selected-moduleoptfp32-reset_offload-modulelr1e-5/merged \
+  TEST_BATCH_SIZE=1000 \
+  bash eval_med_shell/eval_medreason_offline.sh
+
+CUDA_VISIBLE_DEVICES=5 \
+  MODEL_DIR=/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-3-4b-pt/gemma-3-4b-pt-seq-alpha-lora_effective_update_pressure-candidate0.0-ratio0.02772-block50-qkvogateupdown-rank64-medreason-epoch1-seed2-loraoptbf16-loralr1e-4-loraoptreset_selected-moduleoptfp32-reset_offload-modulelr1e-5/merged \
+  TEST_BATCH_SIZE=1000 \
   bash eval_med_shell/eval_medreason_offline.sh

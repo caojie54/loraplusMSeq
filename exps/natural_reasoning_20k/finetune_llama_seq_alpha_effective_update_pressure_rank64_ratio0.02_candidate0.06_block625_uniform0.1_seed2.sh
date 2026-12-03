@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+
+METHOD=alpha \
+ALPHA_SCORE=lora_effective_update_pressure \
+ALPHA_CANDIDATE_RATIO=0.06 \
+ALPHA_SAMPLING_TEMPERATURE=1.0 \
+ALPHA_UNIFORM_MIX=0.1 \
+ALPHA_SCORE_GAMMA=1.0 \
+ALPHA_GROUP_NORM=none \
+NUM_TRAIN_EPOCHS=1 \
+SAVE_MERGED_MODEL=true \
+COMP_RATIO=0.02 \
+SELECTION_INTERVAL=625 \
+SEED=2 \
+LORA_OPTIMIZER_DTYPE=bf16 \
+MODULE_OPTIMIZER_DTYPE=fp32 \
+DATASET_PATH=/data/user/cj/projects/loraplusMSeq/datasets/natural_reasoning_20k \
+EVAL_DATA_PATH=/data/user/cj/projects/loraplusMSeq/datasets/natural_reasoning_eval \
+RANK=64 \
+LORA_LR=1e-4 \
+MODULE_LR=1e-5 \
+MAX_LENGTH=1536 \
+TRAIN_BATCH_SIZE=4 \
+GRADIENT_ACCUMULATION_STEPS=8 \
+WARMUP_STEPS=50 \
+GRADIENT_CHECKPOINTING=false \
+REQUIRED_FREE_GB=${REQUIRED_FREE_GB:-75} \
+TEST_MAX_NEW_TOKENS=1536 \
+TEST_BATCH_SIZE=64 \
+NATURAL_REASONING_BENCHMARKS="gpqa_diamond math_500 mmlu_pro_500" \
+bash task_natural_reasoning.sh

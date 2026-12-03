@@ -56,6 +56,27 @@ default to `.../outputs/natural-reasoning-20k/<model-tag>/<run-name>/`, with the
 training seed in each default run name. `OUTPUT_ROOT` and `RUN_NAME` can override
 these locations.
 
+## DoRA baseline
+
+Enable DoRA with `--method lora --use_dora true` in `train.py`, or set
+`METHOD=lora USE_DORA=true` when running either dataset task script. Existing
+LoRA experiment launchers also accept the switch, for example:
+
+```bash
+USE_DORA=true bash exps/medreason_gemma4/finetune_gemma4_12b_lora_rank64_epoch2_medreason_seed0.sh
+USE_DORA=true bash exps/natural_reasoning_20k_gemma4/finetune_gemma4_12b_lora_rank64_epoch2_natural_reasoning_20k_seed0.sh
+```
+
+DoRA trains LoRA A/B and magnitude parameters with the existing LoRA optimizer;
+it skips module scoring and replay. It cannot be combined with `alpha`,
+`static_random`, or `dynamic_random`. Automatic run names use `dora`; a supplied
+`RUN_NAME` still takes precedence. `USE_DORA` defaults to `false`.
+
+Both task scripts default to saving `merged/` for DoRA. Use that directory for
+SGLang evaluation: the installed SGLang does not support unmerged DoRA adapters.
+At the same rank, DoRA has additional magnitude parameters and higher compute
+and memory costs than LoRA.
+
 ## Optimizer state
 
 `--module_optimizer_state_strategy` supports:

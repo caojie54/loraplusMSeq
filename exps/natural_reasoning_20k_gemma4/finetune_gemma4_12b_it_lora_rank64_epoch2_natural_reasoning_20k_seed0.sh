@@ -8,7 +8,6 @@ export DATASET_PATH=${DATASET_PATH:-/data/user/cj/projects/loraplusMSeq/datasets
 export OUTPUT_ROOT=${OUTPUT_ROOT:-/data/user/cj/data2/experiments/loraplusMSeq/outputs/natural-reasoning-20k/gemma-4-12b-it}
 export METHOD=lora
 export RANK=${RANK:-64}
-export COMP_RATIO=${COMP_RATIO:-0.02193}
 export NUM_TRAIN_EPOCHS=${NUM_TRAIN_EPOCHS:-2}
 export SEED=${SEED:-0}
 export LORA_OPTIMIZER_DTYPE=${LORA_OPTIMIZER_DTYPE:-bf16}

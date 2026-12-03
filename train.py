@@ -38,7 +38,7 @@ def build_output_dir(args) -> str:
     model_name = os.path.basename(args.model_path).lower()
     data_name = os.path.basename(args.data_path).lower()
     targets = "".join([x.split("_")[0] for x in args.target_modules])
-    method_name = f"seq-{args.method}"
+    method_name = f"{'dora' if args.use_dora else args.method}"
     if args.method != "lora":
         method_name += f"-ratio{args.compensation_ratio}"
         method_name += f"-interval{args.selection_interval}"
@@ -84,6 +84,8 @@ def parse_args():
     parser.add_argument("--lora_rank", type=int, default=32)
     parser.add_argument("--lora_alpha", type=int, default=None)
     parser.add_argument("--lora_dropout", type=float, default=0)
+    parser.add_argument("--use_dora", type=str2bool, nargs="?", const=True, default=False,
+                        help="Enable the DoRA baseline; requires --method lora.")
     parser.add_argument("--max_length", type=int, default=256)
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument("--gradient_accumulation_steps", type=int, default=1)
@@ -195,7 +197,10 @@ def parse_args():
     parser.add_argument("--gradient_checkpointing", type=str2bool, nargs="?", const=True, default=False)
     parser.add_argument("--save_merged_model", type=str2bool, nargs="?", const=True, default=True)
     parser.add_argument("--trust_remote_code", type=str2bool, nargs="?", const=True, default=True)
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.use_dora and args.method != "lora":
+        parser.error("--use_dora requires --method lora; DoRA is only supported as a baseline.")
+    return args
 
 
 def configure_tokenizer(tokenizer, model_path: str) -> None:
@@ -312,6 +317,7 @@ def main():
         r=args.lora_rank,
         lora_alpha=lora_alpha,
         lora_dropout=args.lora_dropout,
+        use_dora=args.use_dora,
         target_modules=peft_target_modules,
         bias="none",
     )

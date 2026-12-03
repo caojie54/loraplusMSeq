@@ -15,6 +15,16 @@ MODEL_TAG=${MODEL_TAG,,}
 DATASET_PATH=${DATASET_PATH:-/data/user/cj/datasets/MedReason/ours_quality_33000.jsonl}
 OUTPUT_ROOT=${OUTPUT_ROOT:-/data/user/cj/experiments/loraplusMSeq/outputs/medreason/${MODEL_TAG}}
 METHOD=${METHOD:-lora}
+USE_DORA=${USE_DORA:-false}
+case "${USE_DORA,,}" in
+  true|1|yes|y|t) USE_DORA=true ;;
+  false|0|no|n|f) USE_DORA=false ;;
+  *) echo "Invalid USE_DORA=${USE_DORA}: expected a boolean" >&2; exit 2 ;;
+esac
+if [[ "${USE_DORA}" == true && "${METHOD}" != lora ]]; then
+  echo "USE_DORA=true requires METHOD=lora" >&2
+  exit 2
+fi
 RANK=${RANK:-64}
 case "${METHOD}" in
   lora) NUM_TRAIN_EPOCHS=${NUM_TRAIN_EPOCHS:-2} ;;
@@ -45,6 +55,9 @@ case "${ALPHA_SCORE}" in
 esac
 
 METHOD_DESC=${METHOD}
+if [[ "${USE_DORA}" == true ]]; then
+  METHOD_DESC=dora
+fi
 if [[ "${METHOD}" != lora ]]; then
   METHOD_DESC="seq-${METHOD}"
   if [[ "${METHOD}" == alpha ]]; then
@@ -54,7 +67,7 @@ if [[ "${METHOD}" != lora ]]; then
 fi
 DEFAULT_RUN_NAME="${MODEL_TAG}-${METHOD_DESC}-qkvogateupdown-rank${RANK}-medreason-epoch${NUM_TRAIN_EPOCHS}-seed${SEED}-loraopt${LORA_OPTIMIZER_DTYPE}-loralr${LORA_LR}"
 if [[ "${METHOD}" != lora ]]; then
-  DEFAULT_RUN_NAME="${DEFAULT_RUN_NAME}-moduleopt${MODULE_OPTIMIZER_DTYPE}-${MODULE_OPTIMIZER_STATE_STRATEGY}-modulelr${MODULE_LR}"
+  DEFAULT_RUN_NAME="${DEFAULT_RUN_NAME}-loraopt${LORA_OPTIMIZER_RESET_STRATEGY}-moduleopt${MODULE_OPTIMIZER_DTYPE}-${MODULE_OPTIMIZER_STATE_STRATEGY}-modulelr${MODULE_LR}"
 fi
 RUN_NAME=${RUN_NAME:-${DEFAULT_RUN_NAME}}
 source scripts/select_free_gpu.sh
@@ -64,6 +77,7 @@ python train.py \
   --model_path "${BASE_MODEL_PATH}" \
   --data_path "${DATASET_PATH}" \
   --method "${METHOD}" \
+  --use_dora "${USE_DORA}" \
   --lora_rank "${RANK}" \
   --lora_dropout "${LORA_DROPOUT:-0.0}" \
   --target_modules q_proj k_proj v_proj o_proj gate_proj up_proj down_proj \

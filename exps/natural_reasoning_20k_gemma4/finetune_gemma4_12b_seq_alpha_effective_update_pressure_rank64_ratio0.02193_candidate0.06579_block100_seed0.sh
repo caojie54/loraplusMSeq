@@ -6,20 +6,20 @@ cd "$(dirname "$0")/../.."
 export METHOD=alpha
 export SAVE_MERGED_MODEL=true
 export BASE_MODEL_PATH=${BASE_MODEL_PATH:-google/gemma-4-12B}
-export DATASET_PATH=${DATASET_PATH:-/data/user/cj/datasets/MedReason/ours_quality_33000.jsonl}
-export OUTPUT_ROOT=${OUTPUT_ROOT:-/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/gemma-4-12b}
+export DATASET_PATH=${DATASET_PATH:-/data/user/cj/projects/loraplusMSeq/datasets/natural_reasoning_20k}
+export OUTPUT_ROOT=${OUTPUT_ROOT:-/data/user/cj/data2/experiments/loraplusMSeq/outputs/natural-reasoning-20k/gemma-4-12b}
 export RANK=${RANK:-64}
 export COMP_RATIO=${COMP_RATIO:-0.02193}
 export ALPHA_CANDIDATE_RATIO=${ALPHA_CANDIDATE_RATIO:-0.06579}
-export SELECTION_INTERVAL=${SELECTION_INTERVAL:-50}
+export SELECTION_INTERVAL=${SELECTION_INTERVAL:-100}
 export NUM_TRAIN_EPOCHS=${NUM_TRAIN_EPOCHS:-1}
-export SEED=${SEED:-2}
+export SEED=${SEED:-0}
 export LORA_OPTIMIZER_DTYPE=${LORA_OPTIMIZER_DTYPE:-bf16}
 export MODULE_OPTIMIZER_DTYPE=${MODULE_OPTIMIZER_DTYPE:-fp32}
 export MODULE_OPTIMIZER_STATE_STRATEGY=${MODULE_OPTIMIZER_STATE_STRATEGY:-reset_offload}
 export LORA_LR=${LORA_LR:-1e-4}
 export MODULE_LR=${MODULE_LR:-1e-5}
-export MAX_LENGTH=${MAX_LENGTH:-1200}
+export MAX_LENGTH=${MAX_LENGTH:-1400}
 export TRAIN_BATCH_SIZE=${TRAIN_BATCH_SIZE:-2}
 export GRADIENT_ACCUMULATION_STEPS=${GRADIENT_ACCUMULATION_STEPS:-16}
 export GRADIENT_CHECKPOINTING=${GRADIENT_CHECKPOINTING:-false}
@@ -30,4 +30,9 @@ export ALPHA_SCORE_GAMMA=${ALPHA_SCORE_GAMMA:-1.0}
 export ALPHA_GROUP_NORM=${ALPHA_GROUP_NORM:-none}
 export REQUIRED_FREE_GB=${REQUIRED_FREE_GB:-70}
 
-bash task_medreason.sh
+export EVAL_DATA_PATH=${EVAL_DATA_PATH:-/data/user/cj/projects/loraplusMSeq/datasets/natural_reasoning_eval}
+export EVAL_AFTER_TRAIN=${EVAL_AFTER_TRAIN:-0}
+export TEST_MAX_NEW_TOKENS=${TEST_MAX_NEW_TOKENS:-1536}
+export TEST_BATCH_SIZE=${TEST_BATCH_SIZE:-2}
+
+bash task_natural_reasoning.sh
