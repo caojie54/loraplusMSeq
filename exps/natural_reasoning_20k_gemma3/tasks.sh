@@ -4,9 +4,9 @@ set -euo pipefail
 # Resolve task paths relative to this file, regardless of the caller's directory.
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 tasks=(
-  finetune_gemma3_4b_pt_dora_rank64_epoch2_natural_reasoning_20k_seed0.sh
-  finetune_gemma3_4b_pt_dora_rank64_epoch2_natural_reasoning_20k_seed1.sh
-  finetune_gemma3_4b_pt_dora_rank64_epoch2_natural_reasoning_20k_seed2.sh
+  finetune_gemma3_4b_pt_seq_alpha_effective_update_pressure_rank64_ratio0.02772_block100_seed0.sh
+  finetune_gemma3_4b_pt_seq_alpha_effective_update_pressure_rank64_ratio0.02772_block100_seed1.sh
+  finetune_gemma3_4b_pt_seq_alpha_effective_update_pressure_rank64_ratio0.02772_block100_seed2.sh
 )
 
 # Check the entire queue before starting any training.

@@ -154,6 +154,7 @@ else
     --max_train_samples="${MAX_TRAIN_SAMPLES}" \
     --train_sample_offset="${TRAIN_SAMPLE_OFFSET}" \
     --num_train_epochs="${NUM_TRAIN_EPOCHS}" \
+    --eval_steps="${EVAL_STEPS:-0}" \
     --learning_rate="${LORA_LR}" \
     --module_learning_rate="${MODULE_LR}" \
     --lr_scheduler_type=constant_with_warmup \

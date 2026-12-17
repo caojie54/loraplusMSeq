@@ -185,6 +185,9 @@ def parse_args():
     )
     parser.add_argument("--residual_rtol", type=float, default=1e-4)
     parser.add_argument("--logging_steps", type=int, default=10)
+    parser.add_argument("--eval_steps", type=int, default=0,
+                        help="Validate every N optimizer steps and at the final step when a validation split exists. "
+                             "Values <= 0 validate at the final step only.")
     parser.add_argument("--dataloader_num_workers", type=int, default=0)
     parser.add_argument("--max_train_samples", type=int, default=0)
     parser.add_argument("--train_sample_offset", type=int, default=0)
@@ -320,13 +323,21 @@ def main():
     )
     configure_tokenizer(tokenizer, args.model_path)
 
-    tokenized_train_dataset = train_dataset.map(
-        lambda example: tokenize_supervised_example(example, tokenizer, args.max_length),
-        batched=False,
-        remove_columns=train_dataset.column_names,
-        load_from_cache_file=False,
-        keep_in_memory=True,
-    )
+    def tokenize_split(split):
+        return split.map(
+            lambda example: tokenize_supervised_example(example, tokenizer, args.max_length),
+            batched=False,
+            remove_columns=split.column_names,
+            load_from_cache_file=False,
+            keep_in_memory=True,
+        )
+
+    tokenized_train_dataset = tokenize_split(train_dataset)
+    validation = formatted_datasets.get("validation")
+    if validation is not None:
+        if args.max_eval_samples > 0:
+            validation = validation.select(range(min(len(validation), args.max_eval_samples)))
+        validation = tokenize_split(validation)
     print(f"Tokenized train dataset: {tokenized_train_dataset}")
 
     data_collator = DataCollatorForSeq2Seq(
@@ -390,6 +401,8 @@ def main():
     trainer = SequentialLoraPlusMTrainer(
         model=model,
         train_dataset=tokenized_train_dataset,
+        eval_dataset=validation,
+        eval_steps=args.eval_steps,
         data_collator=data_collator,
         module_manager=module_manager,
         output_dir=output_dir,

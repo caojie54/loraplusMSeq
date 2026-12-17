@@ -129,6 +129,20 @@ NaturalReasoning task defaults:
 - eval benchmarks: `gpqa_diamond math_500 mmlu_pro_500`
 - test generation: `max_new_tokens=1536`, `batch_size=64`
 
+## Validation loss
+
+Set `EVAL_STEPS=100` in a training launcher, or pass `--eval_steps 100` to the
+training entry point. The interval counts optimizer updates across LoRA and
+module replay, including updates in a partial block. With a validation split,
+the final update always triggers validation once. The default of `0` and
+negative intervals run validation only at the final update.
+
+NaturalReasoning uses the dataset's `validation` split. For MedReason, place a
+training-format `validation.jsonl` next to the training JSONL. Training skips
+validation when the split is absent or empty. Each `eval_loss` is weighted by
+the number of unmasked next-token labels. The run directory contains every
+validation result in `train_log.jsonl` and the final value in `train_metrics.json`.
+
 ## Outputs
 
 Runs write under `/mnt/dhwfile/raise/user/caojie/loraplusMSeq/outputs` by default. Each run records:

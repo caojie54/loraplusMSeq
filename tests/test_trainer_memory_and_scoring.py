@@ -28,6 +28,55 @@ class TinyModel(nn.Module):
 
 
 class TrainerMemoryAndScoringTest(unittest.TestCase):
+    def test_validation_schedule_and_masked_token_weighting(self):
+        class ValidationModel(TinyModel):
+            def forward(self, input_ids, labels):
+                if self.training:
+                    return super().forward(input_ids)
+                self.eval_grad_modes.append(torch.is_grad_enabled())
+                targets = labels[..., 1:]
+                return SimpleNamespace(loss=targets[targets != -100].float().mean())
+
+        def collate(ids):
+            labels = [[99, 8, -100, -100] if i == 2 else [99, 2, 2, 2] for i in ids]
+            return {"input_ids": torch.ones(len(ids), 3), "labels": torch.tensor(labels)}
+
+        validation = [0, 1, 2]
+        for method, targets, interval, split, expected in [
+            ("alpha", ["proj"], 2, validation, [2, 4, 6]),
+            ("static_random", ["proj"], 4, validation, [4, 6]),
+            ("dynamic_random", ["proj"], 0, validation, [6]),
+            ("alpha", [], 0, validation, [3]),  # no candidates to replay
+            ("lora", ["proj"], 2, validation, [2, 3]),
+            ("lora", ["proj"], -1, validation, [3]),
+            ("lora", ["proj"], 1, None, []),
+            ("lora", ["proj"], 1, [], []),
+        ]:
+            with self.subTest(method=method, targets=targets, interval=interval, split=split), tempfile.TemporaryDirectory() as tmp:
+                model = ValidationModel()
+                model.eval_grad_modes = []
+                trainer = SequentialLoraPlusMTrainer(
+                    model, list(range(12)), collate, CompensationModuleManager(model, targets, method),
+                    tmp, batch_size=2, gradient_accumulation_steps=2, num_train_epochs=1,
+                    learning_rate=1e-3, module_learning_rate=1e-3, weight_decay=0, warmup_steps=0,
+                    lr_scheduler_type="constant", selection_interval=2, logging_steps=3, seed=0, bf16=False,
+                    eval_dataset=split, eval_steps=interval,
+                )
+                metrics = trainer.train()
+                rows = [json.loads(line) for line in (Path(tmp) / "train_log.jsonl").read_text().splitlines()]
+                eval_rows = [row for row in rows if "eval_loss" in row]
+                self.assertEqual([row["step"] for row in eval_rows], expected)
+                self.assertEqual(len({row["step"] for row in rows}), len(rows))
+                self.assertEqual(model.eval_grad_modes, [False, False] * len(expected))
+                self.assertTrue(model.training)
+                self.assertEqual(metrics["memory_samples"], metrics["train_updates"])
+                if expected:
+                    for row in eval_rows:
+                        self.assertAlmostEqual(row["eval_loss"], 20 / 7)
+                    self.assertEqual(metrics["eval_loss"], eval_rows[-1]["eval_loss"])
+                else:
+                    self.assertNotIn("eval_loss", metrics)
+
     def test_scoring_only_for_alpha_and_memory_for_partial_replay_block(self):
         for method in ("lora", "static_random", "dynamic_random", "alpha"):
             with self.subTest(method=method), tempfile.TemporaryDirectory() as tmp:

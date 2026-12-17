@@ -4,12 +4,14 @@ import argparse
 import json
 import os
 import re
+import shutil
 from typing import Dict
 
 import torch
 import transformers
 from peft import LoraConfig, TaskType, get_peft_model
 from transformers import AutoModelForCausalLM, AutoProcessor, AutoTokenizer, DataCollatorForLanguageModeling, DataCollatorForSeq2Seq
+from transformers.utils import CONFIG_NAME, cached_file
 
 from loraplusmseq.data import get_formatted_datasets
 from loraplusmseq.medreason_data import load_medreason, tokenize_medreason
@@ -190,6 +192,9 @@ def parse_args():
     )
     parser.add_argument("--residual_rtol", type=float, default=1e-4)
     parser.add_argument("--logging_steps", type=int, default=10)
+    parser.add_argument("--eval_steps", type=int, default=0,
+                        help="Validate every N optimizer steps and at the final step when a validation split exists. "
+                             "Values <= 0 validate at the final step only.")
     parser.add_argument("--dataloader_num_workers", type=int, default=0)
     parser.add_argument("--max_train_samples", type=int, default=0)
     parser.add_argument("--max_eval_samples", type=int, default=0)
@@ -352,6 +357,8 @@ def main():
     trainer = SequentialLoraPlusMTrainer(
         model=model,
         train_dataset=tokenized_datasets["train"],
+        eval_dataset=tokenized_datasets.get("validation"),
+        eval_steps=args.eval_steps,
         data_collator=data_collator,
         module_manager=module_manager,
         output_dir=output_dir,
@@ -395,6 +402,9 @@ def main():
             processor.save_pretrained(merged_dir)
         else:
             tokenizer.save_pretrained(merged_dir)
+        if merged_model.config.model_type == "gemma4_unified":
+            # SGLang reads computed fields such as model_patch_size from the original JSON.
+            shutil.copyfile(cached_file(args.model_path, CONFIG_NAME), os.path.join(merged_dir, CONFIG_NAME))
         print(f"Merged model saved to {merged_dir}")
 
 

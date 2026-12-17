@@ -24,7 +24,11 @@ def load_medreason(data_path):
         path = path / "ours_quality_33000.jsonl"
     if not path.is_file():
         raise FileNotFoundError(path)
-    return load_dataset("json", data_files={"train": str(path)}).map(format_medreason)
+    files = {"train": str(path)}
+    validation = path.with_name("validation.jsonl")
+    if validation != path and validation.is_file() and validation.stat().st_size > 0:
+        files["validation"] = str(validation)
+    return load_dataset("json", data_files=files).map(format_medreason)
 
 
 def tokenize_medreason(example, tokenizer, max_length):

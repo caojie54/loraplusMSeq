@@ -13,7 +13,7 @@ MODEL_TAG=${BASE_MODEL_PATH%/}
 MODEL_TAG=${MODEL_TAG##*/}
 MODEL_TAG=${MODEL_TAG,,}
 DATASET_PATH=${DATASET_PATH:-/data/user/cj/datasets/MedReason/ours_quality_33000.jsonl}
-OUTPUT_ROOT=${OUTPUT_ROOT:-/data/user/cj/experiments/loraplusMSeq/outputs/medreason/${MODEL_TAG}}
+OUTPUT_ROOT=${OUTPUT_ROOT:-/data/user/cj/data2/experiments/loraplusMSeq/outputs/medreason/${MODEL_TAG}}
 METHOD=${METHOD:-lora}
 USE_DORA=${USE_DORA:-false}
 case "${USE_DORA,,}" in
@@ -85,6 +85,7 @@ python train.py \
   --batch_size "${TRAIN_BATCH_SIZE:-4}" \
   --gradient_accumulation_steps "${GRADIENT_ACCUMULATION_STEPS:-8}" \
   --num_train_epochs "${NUM_TRAIN_EPOCHS}" \
+  --eval_steps "${EVAL_STEPS:-0}" \
   --learning_rate "${LORA_LR}" \
   --lora_optimizer_dtype "${LORA_OPTIMIZER_DTYPE}" \
   --module_learning_rate "${MODULE_LR}" \

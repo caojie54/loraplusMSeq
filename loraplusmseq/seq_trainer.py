@@ -53,6 +53,8 @@ class SequentialLoraPlusMTrainer:
         module_optimizer_dtype: str = "bf16",
         module_gradient_mode: str = "full",
         residual_rtol: float = 1e-4,
+        eval_dataset=None,
+        eval_steps: int = 0,
     ) -> None:
         self.model = model
         self.train_dataset = train_dataset
@@ -73,6 +75,15 @@ class SequentialLoraPlusMTrainer:
         self.bf16 = bf16
         self.max_grad_norm = max_grad_norm
         self.dataloader_num_workers = dataloader_num_workers
+        self.eval_steps = eval_steps
+        self.eval_loader = None
+        self.last_eval_loss: Optional[float] = None
+        if eval_dataset is not None and len(eval_dataset) > 0:
+            self.eval_loader = DataLoader(
+                eval_dataset, batch_size=batch_size, shuffle=False, collate_fn=data_collator,
+                num_workers=dataloader_num_workers, pin_memory=torch.cuda.is_available(),
+                generator=torch.Generator().manual_seed(seed),
+            )
         self.lora_optimizer_reset_strategy = lora_optimizer_reset_strategy
         if self.lora_optimizer_reset_strategy not in {"keep", "reset_all", "reset_selected"}:
             raise ValueError(f"Unsupported lora_optimizer_reset_strategy: {self.lora_optimizer_reset_strategy}")
@@ -139,7 +150,7 @@ class SequentialLoraPlusMTrainer:
             optimizer_dtype=self.lora_optimizer_dtype,
         )
         self.total_lora_updates = self._planned_lora_updates()
-        replay_multiplier = 1 if self.module_manager.method == "lora" else 2
+        replay_multiplier = 2 if self.module_manager.enabled and self.module_manager.candidates else 1
         self.total_updates = self.total_lora_updates * replay_multiplier
 
         losses: Dict[str, List[float]] = {"lora": [], "module": []}
@@ -204,6 +215,8 @@ class SequentialLoraPlusMTrainer:
             "optimizer_state_tensors_moved": int(self._optimizer_state_tensors_moved),
             **self.memory_tracker.metrics(),
         }
+        if self.last_eval_loss is not None:
+            metrics["eval_loss"] = self.last_eval_loss
         with open(os.path.join(self.output_dir, "train_metrics.json"), "w", encoding="utf-8") as f:
             json.dump(metrics, f, ensure_ascii=False, indent=2)
         print(f"[loraplusMSeq] train metrics: {metrics}", flush=True)
@@ -810,8 +823,34 @@ class SequentialLoraPlusMTrainer:
             if params_with_grad:
                 torch.nn.utils.clip_grad_norm_(params_with_grad, self.max_grad_norm)
 
+    @torch.no_grad()
+    def _evaluate_loss(self) -> float:
+        was_training = self.model.training
+        self.model.eval()
+        loss_sum = 0.0
+        token_count = 0
+        try:
+            for batch in self.eval_loader:
+                # Causal LM shifts labels by one and ignores masked targets.
+                tokens = int((batch["labels"][..., 1:] != -100).sum().item())
+                if not tokens:
+                    continue
+                with self._autocast_context():
+                    loss = self.model(**self._move_to_device(batch)).loss
+                loss_sum += loss.item() * tokens
+                token_count += tokens
+        finally:
+            self.model.train(was_training)
+        if not token_count:
+            raise ValueError("Validation split has no unmasked next-token labels")
+        return loss_sum / token_count
+
     def _maybe_log(self, losses: Dict[str, List[float]], phase: str) -> None:
-        if self.global_step % self.logging_steps != 0:
+        eval_due = self.eval_loader is not None and (
+            self.global_step == self.total_updates
+            or (self.eval_steps > 0 and self.global_step % self.eval_steps == 0)
+        )
+        if not eval_due and self.global_step % self.logging_steps != 0:
             return
         record = {
             "step": self.global_step,
@@ -826,6 +865,9 @@ class SequentialLoraPlusMTrainer:
             **self.memory_tracker.summary(),
             "phase_memory": self.memory_tracker.summary(phase),
         }
+        if eval_due:
+            self.last_eval_loss = self._evaluate_loss()
+            record["eval_loss"] = self.last_eval_loss
         with open(self._train_log_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
         print(f"[loraplusMSeq] log {record}", flush=True)

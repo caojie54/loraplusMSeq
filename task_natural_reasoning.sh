@@ -94,7 +94,7 @@ if [[ "${MODULE_GRADIENT_MODE}" != "full" ]]; then
   METHOD_DESC="${METHOD_DESC}-modulegrad-${MODULE_GRADIENT_MODE}"
 fi
 
-RUN_NAME=${RUN_NAME:-${MODEL_TAG}-seq-${METHOD_DESC}-qkvogateupdown-rank${RANK}-natural-reasoning-20k-epoch${NUM_TRAIN_EPOCHS}-seed${SEED}-ratio${COMP_RATIO}-block${SELECTION_INTERVAL}-loralr${LORA_LR}-modulelr${MODULE_LR}}
+RUN_NAME=${RUN_NAME:-${MODEL_TAG}-seq-${METHOD_DESC}-qkvogateupdown-rank${RANK}-natural-reasoning-20k-epoch${NUM_TRAIN_EPOCHS}-ratio${COMP_RATIO}-block${SELECTION_INTERVAL}-loralr${LORA_LR}-modulelr${MODULE_LR}-seed${SEED}}
 EVAL_AFTER_TRAIN=${EVAL_AFTER_TRAIN:-1}
 MAX_LENGTH=${MAX_LENGTH:-1536}
 TRAIN_BATCH_SIZE=${TRAIN_BATCH_SIZE:-4}
@@ -127,6 +127,7 @@ python train.py \
   --batch_size="${TRAIN_BATCH_SIZE}" \
   --gradient_accumulation_steps="${GRADIENT_ACCUMULATION_STEPS}" \
   --num_train_epochs="${NUM_TRAIN_EPOCHS}" \
+  --eval_steps="${EVAL_STEPS:-0}" \
   --learning_rate="${LORA_LR}" \
   --module_learning_rate="${MODULE_LR}" \
   --lr_scheduler_type=constant_with_warmup \

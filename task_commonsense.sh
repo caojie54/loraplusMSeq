@@ -101,6 +101,7 @@ python train.py \
   --batch_size="${TRAIN_BATCH_SIZE}" \
   --gradient_accumulation_steps="${GRADIENT_ACCUMULATION_STEPS}" \
   --num_train_epochs="${NUM_TRAIN_EPOCHS}" \
+  --eval_steps="${EVAL_STEPS:-0}" \
   --learning_rate="${LORA_LR}" \
   --module_learning_rate="${MODULE_LR}" \
   --lr_scheduler_type=constant_with_warmup \
