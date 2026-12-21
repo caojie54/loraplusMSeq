@@ -22,6 +22,22 @@ pip install flash-linear-attention
 
 ```
 
+## CodeAlpaca20K rank-32 queues
+
+Run one command from the project root in `mlora_sglang`. Each queue selects
+one GPU and runs seeds 0, 1, and 2 in order. LoRA trains for two epochs.
+Effective Update trains for one epoch with module replay every 50 steps.
+
+| Base model | LoRA | Effective Update |
+| --- | --- | --- |
+| Gemma 3 1B PT | `bash exps/codealpaca20k_gemma3/tasks_gemma3_1b_pt_lora_rank32.sh` | `bash exps/codealpaca20k_gemma3/tasks_gemma3_1b_pt_effective_update_rank32.sh` |
+| Gemma 3 4B PT | `bash exps/codealpaca20k_gemma3/tasks_gemma3_4b_pt_lora_rank32.sh` | `bash exps/codealpaca20k_gemma3/tasks_gemma3_4b_pt_effective_update_rank32.sh` |
+| Qwen3.5 4B Base | `bash exps/codealpaca20k_qwen3_5/tasks_qwen3_5_4b_base_lora_rank32.sh` | `bash exps/codealpaca20k_qwen3_5/tasks_qwen3_5_4b_base_effective_update_rank32.sh` |
+
+The default run directory is `/data/user/cj/data2/experiments/loraplusMSeq/outputs/codealpaca20k/<model>/<run>`.
+Set `OUTPUT_ROOT` to override its parent. HumanEval scoring executes generated
+Python code. Use an isolated environment or set `EVAL_AFTER_TRAIN=0` to skip it.
+
 ## Selection methods
 
 - `alpha`: select modules by accumulated LoRA gradient pressure. Use `--alpha_score lora_grad_norm`, `lora_effective_update_pressure`, or `lora_update_ratio`. The variants `lora_grad_norm_min` and `lora_effective_update_pressure_min` keep the same raw scores but prefer smaller values. With candidate-pool sampling enabled, they use `-log(score)` before the existing size correction, normalization, and sampling. For example, set `METHOD=alpha ALPHA_SCORE=lora_effective_update_pressure_min` when running `bash task_medreason.sh` or `bash task_natural_reasoning.sh`.

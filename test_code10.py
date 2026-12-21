@@ -36,9 +36,9 @@ def parse_args():
     parser.add_argument(
         "--data_path",
         type=str,
-        default="/mnt/petrelfs/caojie1/projects/CoMoL/datasets/eval_code",
+        default="/data/user/cj/projects/CoMoL/datasets/eval_code",
     )
-    parser.add_argument("--max_new_tokens", type=int, default=400)
+    parser.add_argument("--max_new_tokens", type=int, default=500)
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument("--num_return_sequences", type=int, default=10)
     parser.add_argument("--do_sample", type=str2bool, nargs="?", const=True, default=True)

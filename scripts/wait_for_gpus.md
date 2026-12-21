@@ -1,5 +1,26 @@
 # Wait for available GPUs
 
+## Check one GPU three times per round
+
+From the project root, check GPU 3 every 15 minutes and start the Gemma 3 4B queue.
+
+```bash
+bash scripts/wait_for_stable_gpu.sh 3 15
+```
+
+The two arguments are the `nvidia-smi` index and the interval between
+round starts in whole minutes (10–30). The first round starts immediately.
+Each round checks free memory at 0, 20 and 40 seconds. All three readings must
+show at least 70 GiB on the same GPU. A failed query invalidates the round.
+
+Edit `tasks=(...)` at the top of `scripts/wait_for_stable_gpu.sh` before launching.
+Use one quoted path per line, absolute or relative to the project root.
+The default queue is `exps/codealpaca20k_gemma3/tasks1.sh`. Tasks run once in order
+with the selected GPU UUID in `CUDA_VISIBLE_DEVICES` and `REQUIRED_FREE_GB=0`.
+A failed task stops the queue. These checks do not reserve the GPU.
+
+## Select one or more available GPUs
+
 Run in the environment needed by the task. The waiting script uses only the
 Python standard library and `nvidia-smi`, not Torch. It polls every 60 seconds
 by default and selects the requested number of GPUs with the most free memory.

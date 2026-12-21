@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+export BASE_MODEL_PATH=Qwen/Qwen3.5-4B-Base
+export METHOD=lora
+export RANK=32
+export COMP_RATIO=0.010095
+export NUM_TRAIN_EPOCHS=2
+export SEED=2
+export LORA_OPTIMIZER_DTYPE=bf16
+export LORA_LR=1e-4
+export SAVE_MERGED_MODEL=true
+export MAX_LENGTH=512
+export TRAIN_BATCH_SIZE=${TRAIN_BATCH_SIZE:-8}
+export GRADIENT_ACCUMULATION_STEPS=${GRADIENT_ACCUMULATION_STEPS:-4}
+export WARMUP_STEPS=50
+export GRADIENT_CHECKPOINTING=${GRADIENT_CHECKPOINTING:-false}
+export REQUIRED_FREE_GB=${REQUIRED_FREE_GB:-70}
+export TEST_MAX_NEW_TOKENS=${TEST_MAX_NEW_TOKENS:-512}
+export TEST_BATCH_SIZE=${TEST_BATCH_SIZE:-32}
+export EVAL_STEPS=${EVAL_STEPS:-100}
+
+bash task_codealpaca20k.sh
