@@ -202,6 +202,14 @@ replace the old process-lifetime `max_memory_gib` and are not directly comparabl
 to old logs. Clearing temporary forward outputs also avoids retaining previous
 microbatch logits during the next forward pass.
 
+## Training labels
+
+Training and validation use full-text loss by default, including the prompt
+and target in the MedMCQA and synthetic text-to-SQL script. With
+`--data_format medreason`, only the reasoning and final answer are supervised.
+Tokenization creates labels before batching. `DataCollatorForSeq2Seq` pads
+labels with `-100`, so a real EOS remains supervised even when PAD shares its ID.
+
 ## Dataset locations and MedReason result directory
 
 NaturalReasoning training and evaluation data default to

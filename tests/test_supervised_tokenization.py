@@ -16,7 +16,7 @@ class FakeTokenizer:
 
 
 class SupervisedTokenizationTest(unittest.TestCase):
-    def test_masks_prompt_and_supervises_target_plus_eos(self):
+    def test_supervises_prompt_target_and_eos(self):
         tokenizer = FakeTokenizer({"prompt": [10, 11, 12], " target": [20, 21]})
 
         tokenized = tokenize_supervised_example(
@@ -24,7 +24,8 @@ class SupervisedTokenizationTest(unittest.TestCase):
         )
 
         self.assertEqual(tokenized["input_ids"], [10, 11, 12, 20, 21, 99])
-        self.assertEqual(tokenized["labels"], [-100, -100, -100, 20, 21, 99])
+        self.assertEqual(tokenized["labels"], tokenized["input_ids"])
+        self.assertIsNot(tokenized["labels"], tokenized["input_ids"])
         self.assertEqual(tokenized["attention_mask"], [1] * 6)
         self.assertEqual(tokenizer.calls, [("prompt", False), (" target", False)])
 
@@ -36,7 +37,7 @@ class SupervisedTokenizationTest(unittest.TestCase):
         )
 
         self.assertEqual(tokenized["input_ids"], [10, 20, 99])
-        self.assertEqual(tokenized["labels"], [-100, 20, 99])
+        self.assertEqual(tokenized["labels"], tokenized["input_ids"])
 
     def test_truncates_prompt_before_target_on_the_right(self):
         tokenizer = FakeTokenizer({"prompt": [10, 11, 12, 13], "target": [20, 21, 22]})
@@ -46,7 +47,7 @@ class SupervisedTokenizationTest(unittest.TestCase):
         )
 
         self.assertEqual(tokenized["input_ids"], [10, 11, 20, 21, 22, 99])
-        self.assertEqual(tokenized["labels"], [-100, -100, 20, 21, 22, 99])
+        self.assertEqual(tokenized["labels"], tokenized["input_ids"])
 
     def test_left_truncation_keeps_prompt_suffix_and_full_target(self):
         tokenizer = FakeTokenizer(
@@ -58,7 +59,7 @@ class SupervisedTokenizationTest(unittest.TestCase):
         )
 
         self.assertEqual(tokenized["input_ids"], [12, 13, 20, 99])
-        self.assertEqual(tokenized["labels"], [-100, -100, 20, 99])
+        self.assertEqual(tokenized["labels"], tokenized["input_ids"])
 
     def test_target_overflow_drops_prompt_and_preserves_terminal_eos(self):
         tokenizer = FakeTokenizer({"prompt": [10, 11], "target": [20, 21, 22, 23, 24]})

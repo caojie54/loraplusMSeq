@@ -1,4 +1,4 @@
-"""Output-only fine-tuning for MedMCQA and synthetic text-to-SQL."""
+"""Full-text fine-tuning for MedMCQA and synthetic text-to-SQL."""
 
 import argparse
 import json
@@ -9,9 +9,10 @@ from typing import Dict
 import torch
 import transformers
 from peft import LoraConfig, TaskType, get_peft_model
-from transformers import AutoModelForCausalLM, AutoTokenizer, DataCollatorForSeq2Seq
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from generation_test_utils import get_formatted_datasets
+from loraplusmseq.data import build_data_collator
 from loraplusmseq.module_selection import CompensationModuleManager, set_lora_only_trainable
 from loraplusmseq.seq_trainer import SequentialLoraPlusMTrainer
 
@@ -210,7 +211,7 @@ def configure_tokenizer(tokenizer, model_path: str) -> None:
 
 
 def tokenize_supervised_example(example: Dict[str, str], tokenizer, max_length: int) -> Dict[str, object]:
-    """Tokenize a prompt/target pair while supervising only target tokens."""
+    """Supervise both prompt and target, preserving the target when truncating."""
     if max_length <= 0:
         raise ValueError(f"max_length must be positive, got {max_length}")
     if tokenizer.eos_token_id is None:
@@ -238,14 +239,11 @@ def tokenize_supervised_example(example: Dict[str, str], tokenizer, max_length: 
             prompt_ids = prompt_ids[:prompt_budget]
 
     input_ids = prompt_ids + target_ids
-    labels = [-100] * len(prompt_ids) + target_ids.copy()
-    assert len(input_ids) == len(labels) <= max_length
-    assert labels[-len(target_ids) :] == target_ids
-    assert any(label != -100 for label in labels)
+    assert len(input_ids) <= max_length
     return {
         "input_ids": input_ids,
         "attention_mask": [1] * len(input_ids),
-        "labels": labels,
+        "labels": input_ids.copy(),
     }
 
 
@@ -340,13 +338,7 @@ def main():
         validation = tokenize_split(validation)
     print(f"Tokenized train dataset: {tokenized_train_dataset}")
 
-    data_collator = DataCollatorForSeq2Seq(
-        tokenizer=tokenizer,
-        padding=True,
-        pad_to_multiple_of=8,
-        label_pad_token_id=-100,
-        return_tensors="pt",
-    )
+    data_collator = build_data_collator(tokenizer)
 
     dtype = torch.bfloat16 if args.bf16 else torch.float16
     base_model = AutoModelForCausalLM.from_pretrained(

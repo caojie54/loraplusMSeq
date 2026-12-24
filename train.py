@@ -5,15 +5,14 @@ import json
 import os
 import re
 import shutil
-from typing import Dict
 
 import torch
 import transformers
 from peft import LoraConfig, TaskType, get_peft_model
-from transformers import AutoModelForCausalLM, AutoProcessor, AutoTokenizer, DataCollatorForLanguageModeling, DataCollatorForSeq2Seq
+from transformers import AutoModelForCausalLM, AutoProcessor, AutoTokenizer
 from transformers.utils import CONFIG_NAME, cached_file
 
-from loraplusmseq.data import get_formatted_datasets
+from loraplusmseq.data import build_data_collator, get_formatted_datasets, tokenize_text
 from loraplusmseq.medreason_data import load_medreason, tokenize_medreason
 from loraplusmseq.module_selection import CompensationModuleManager, set_lora_only_trainable
 from loraplusmseq.seq_trainer import SequentialLoraPlusMTrainer
@@ -74,7 +73,7 @@ def parse_args():
     parser.add_argument("--output_dir", type=str, default="/mnt/dhwfile/raise/user/caojie/loraplusMSeq/outputs/commonsense170k")
     parser.add_argument("--run_name", type=str, default=None)
     parser.add_argument("--data_format", choices=["default", "medreason"], default="default",
-                        help="medreason uses plain question/reasoning/answer text and response-only loss.")
+                        help="Use full-text loss by default or response-only loss for MedReason.")
     parser.add_argument(
         "--method",
         type=str,
@@ -274,17 +273,9 @@ def main():
     )
     configure_tokenizer(tokenizer, args.model_path)
 
-    def tokenize_text(examples: Dict[str, str]) -> Dict[str, object]:
-        if args.data_format == "medreason":
-            return tokenize_medreason(examples, tokenizer, args.max_length)
-        out = tokenizer(examples["text"], truncation=True, max_length=args.max_length)
-        if out["input_ids"] and out["input_ids"][-1] != tokenizer.eos_token_id and len(out["input_ids"]) < args.max_length:
-            out["input_ids"].append(tokenizer.eos_token_id)
-            out["attention_mask"].append(1)
-        return out
-
     tokenized_datasets = formatted_datasets.map(
-        tokenize_text,
+        tokenize_medreason if args.data_format == "medreason" else tokenize_text,
+        fn_kwargs={"tokenizer": tokenizer, "max_length": args.max_length},
         batched=False,
         remove_columns=formatted_datasets["train"].column_names,
         load_from_cache_file=False,
@@ -292,12 +283,7 @@ def main():
     )
     print(f"Tokenized datasets: {tokenized_datasets}")
 
-    if args.data_format == "medreason":
-        data_collator = DataCollatorForSeq2Seq(
-            tokenizer, label_pad_token_id=-100, pad_to_multiple_of=8, return_tensors="pt"
-        )
-    else:
-        data_collator = DataCollatorForLanguageModeling(tokenizer, mlm=False, pad_to_multiple_of=8, return_tensors="pt")
+    data_collator = build_data_collator(tokenizer)
 
     dtype = torch.bfloat16 if args.bf16 else torch.float16
     base_model = AutoModelForCausalLM.from_pretrained(

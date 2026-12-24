@@ -4,6 +4,7 @@ import os
 from typing import Any, Dict
 
 from datasets import load_dataset
+from transformers import DataCollatorForSeq2Seq
 
 
 PROMPT_DICT = {
@@ -40,6 +41,23 @@ def format_text(example: Dict[str, Any], data_name: str, prompt_only: bool = Tru
     example["data_name"] = data_name
     example["text"] = text
     return example
+
+
+def tokenize_text(example, tokenizer, max_length):
+    """Supervise the full sequence, including EOS, before batch padding."""
+    out = tokenizer(example["text"], truncation=True, max_length=max_length, padding=False)
+    ids = out["input_ids"]
+    eos = tokenizer.eos_token_id
+    if eos is not None and ids and ids[-1] != eos and len(ids) < max_length:
+        ids.append(eos)
+        out["attention_mask"].append(1)
+    out["labels"] = ids.copy()
+    return out
+
+
+def build_data_collator(tokenizer):
+    # Pad labels separately so EOS remains supervised even when it shares the PAD ID.
+    return DataCollatorForSeq2Seq(tokenizer, label_pad_token_id=-100, pad_to_multiple_of=8, return_tensors="pt")
 
 
 def get_formatted_datasets(data_path: str, prompt_only: bool):

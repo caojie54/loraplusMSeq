@@ -7,9 +7,6 @@ tasks=(
     finetune_qwen3_5_4b_base_seq_alpha_effective_update_pressure_rank64_block50_epoch1_codealpaca20k_seed0.sh
     finetune_qwen3_5_4b_base_seq_alpha_effective_update_pressure_rank64_block50_epoch1_codealpaca20k_seed1.sh
     finetune_qwen3_5_4b_base_seq_alpha_effective_update_pressure_rank64_block50_epoch1_codealpaca20k_seed2.sh
-    finetune_qwen3_5_4b_base_lora_rank64_epoch2_codealpaca20k_seed0.sh
-    finetune_qwen3_5_4b_base_lora_rank64_epoch2_codealpaca20k_seed1.sh
-    finetune_qwen3_5_4b_base_lora_rank64_epoch2_codealpaca20k_seed2.sh
 )
 
 # Check the entire queue before starting any training.
